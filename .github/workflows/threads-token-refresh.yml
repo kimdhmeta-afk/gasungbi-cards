@@ -1,0 +1,20 @@
+name: threads-token-refresh
+# 스레드 토큰(60일)을 매주 월요일 10:00(한국 시간)에 연장하고 새 토큰을 비밀값에 다시 저장합니다.
+on:
+  schedule:
+    - cron: "0 1 * * 1"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install --quiet pynacl
+      - name: Refresh token and update secret
+        run: python3 scripts/refresh_token.py
+        env:
+          THREADS_ACCESS_TOKEN: ${{ secrets.THREADS_ACCESS_TOKEN }}
+          GH_SECRETS_TOKEN: ${{ secrets.GH_SECRETS_TOKEN }}
+          REPO: ${{ github.repository }}
