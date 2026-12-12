@@ -1,0 +1,32 @@
+name: threads-queue
+# 예약 글(queue/)을 매일 12:30, 20:30(한국 시간)에 스레드에 올립니다. 컴퓨터가 꺼져 있어도 GitHub 서버에서 돌아갑니다.
+on:
+  schedule:
+    - cron: "30 3 * * *"    # 12:30 KST
+    - cron: "30 11 * * *"   # 20:30 KST
+  workflow_dispatch:
+    inputs:
+      slot:
+        description: "수동 실행 시 올릴 시간대 (1230 또는 2030, 비우면 지금 시간 기준)"
+        required: false
+permissions:
+  contents: write
+concurrency:
+  group: threads-queue
+  cancel-in-progress: false
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Post queued tip
+        run: python3 scripts/post_queue.py
+        env:
+          THREADS_ACCESS_TOKEN: ${{ secrets.THREADS_ACCESS_TOKEN }}
+          SLOT: ${{ github.event.inputs.slot }}
+      - name: Save (move posted file out of queue)
+        run: |
+          git config user.name "gasungbi-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A queue posted
+          if git diff --cached --quiet; then echo "nothing to save"; else git commit -m "threads: posted queued tip" && git push; fi
