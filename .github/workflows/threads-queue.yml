@@ -1,13 +1,14 @@
 name: threads-queue
-# 예약 글(queue/)을 매일 12:30, 20:30(한국 시간)에 스레드에 올립니다. 컴퓨터가 꺼져 있어도 GitHub 서버에서 돌아갑니다.
+# 예약 글(queue/)을 스레드에 올립니다. 컴퓨터가 꺼져 있어도 GitHub 서버에서 돌아갑니다.
+# GitHub 예약 실행은 몇 시간씩 늦을 때가 있어서, 09~23시(한국 시간)에 30분마다 확인하고
+# 시간이 된 글 중 가장 이른 것 1개만 올립니다(직전 글과 3시간 이상 간격, 새벽 0~9시 게시 안 함).
 on:
   schedule:
-    - cron: "30 3 * * *"    # 12:30 KST
-    - cron: "30 11 * * *"   # 20:30 KST
+    - cron: "7,37 0-14 * * *"   # 09:07~23:37 KST, 30분마다
   workflow_dispatch:
     inputs:
-      slot:
-        description: "수동 실행 시 올릴 시간대 (1230 또는 2030, 비우면 지금 시간 기준)"
+      force:
+        description: "1 이면 간격·새벽 제한 무시하고 바로 1개 올리기"
         required: false
 permissions:
   contents: write
@@ -23,7 +24,7 @@ jobs:
         run: python3 scripts/post_queue.py
         env:
           THREADS_ACCESS_TOKEN: ${{ secrets.THREADS_ACCESS_TOKEN }}
-          SLOT: ${{ github.event.inputs.slot }}
+          FORCE: ${{ github.event.inputs.force }}
       - name: Save (move posted file out of queue)
         run: |
           git config user.name "gasungbi-bot"
